@@ -20,6 +20,7 @@ case "$pkg_path" in
 esac
 
 pkg_dot=$(printf '%s\n' "$pkg_path" | tr '/' '.')
+project_name=$(basename "$PWD")
 
 mkdir -p "src/$pkg_path" classes lib
 
@@ -65,6 +66,44 @@ public class Main {
 }
 MAIN_EOF
 fi
+
+cat > README.md <<README_EOF
+# $project_name
+
+Initialized from the \`java-project-template\` repository for package \`$pkg_dot\` (\`src/$pkg_path/\`).
+
+## Build and Run
+
+Compile all Java source files in \`src/$pkg_path/\` (external JARs placed in \`lib/\` are included automatically):
+
+\`\`\`sh
+./compile.sh
+\`\`\`
+
+Run any compiled class in \`$pkg_dot\` by passing its simple class name (without \`.java\` or the package prefix):
+
+\`\`\`sh
+./run.sh <ClassName> [args...]
+\`\`\`
+
+To verify the initial setup, run \`./compile.sh && ./run.sh Main\`, then remove the throwaway starter files when you add your own classes:
+
+\`\`\`sh
+rm -f src/$pkg_path/Main.java classes/$pkg_path/Main.class
+\`\`\`
+
+## Classes
+
+Compiled \`.class\` bytecode is written to \`classes/\` mirroring the package folder structure (\`classes/$pkg_path/\`). The \`classes/\` directory is ignored by Git so build output stays out of commits.
+
+## Javadoc
+
+Generate HTML API documentation for \`$pkg_dot\` into \`docs/\`:
+
+\`\`\`sh
+javadoc -d docs -classpath "classes:lib/*" -sourcepath src $pkg_dot
+\`\`\`
+README_EOF
 
 chmod +x compile.sh run.sh
 rm -- "$0"
