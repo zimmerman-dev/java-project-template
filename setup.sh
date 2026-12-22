@@ -1,36 +1,58 @@
-cat > setup.sh <<'EOF'
 #!/bin/sh
 set -eu
 
 if [ "$#" -ge 1 ]; then
     raw="$1"
+    shift
 else
-    printf "Package or path under src/ (e.g. com/example/app or com.example.app): "
+    printf "Package (e.g. dev.handle.project): "
     IFS= read -r raw
 fi
 
-# Accept dotted package names or slash paths, and strip optional leading src/ or trailing /
-pkg_path=$(printf '%s\n' "$raw" | sed 's#^src/##; s#/*$##; s#\.#/#g')
+# Normalize slashes/dots and strip optional leading src/, trailing /, or spaces
+pkg_path=$(printf '%s\n' "$raw" | tr -d ' \t\r' | sed 's#^src/##; s#/*$##; s#\.#/#g; s#//*#/#g')
 
-if [ -z "$pkg_path" ]; then
-    echo "Error: package path cannot be empty." >&2
-    exit 1
-fi
+case "$pkg_path" in
+    ""|*..*|/*)
+        echo "Error: invalid package path '$raw'." >&2
+        exit 1
+        ;;
+esac
 
 pkg_dot=$(printf '%s\n' "$pkg_path" | tr '/' '.')
 
-mkdir -p "src/$pkg_path" classes
+mkdir -p "src/$pkg_path" classes lib
+
+# Create any extra directories passed after the package name
+for dir in "$@"; do
+    clean_dir=$(printf '%s\n' "$dir" | tr -d '\r' | sed 's#^/*##; s#/*$##')
+    case "$clean_dir" in
+        ""|*..*|"src"|"classes"|"lib")
+            continue
+            ;;
+        *)
+            mkdir -p "$clean_dir"
+            ;;
+    esac
+done
 
 cat > compile.sh <<COMPILE_EOF
 #!/bin/sh
-javac -classpath classes -d classes src/$pkg_path/*.java
+set -eu
+javac -classpath "classes:lib/*" -d classes src/$pkg_path/*.java
 COMPILE_EOF
 
 cat > run.sh <<RUN_EOF
 #!/bin/sh
-java -classpath classes $pkg_dot.\$1
+set -eu
+if [ "\$#" -lt 1 ]; then
+    echo "Usage: ./run.sh <ClassName> [args...]" >&2
+    exit 1
+fi
+class_name="\$1"
+shift
+java -classpath "classes:lib/*" "$pkg_dot.\$class_name" "\$@"
 RUN_EOF
 
 chmod +x compile.sh run.sh
 rm -- "$0"
-EOF
