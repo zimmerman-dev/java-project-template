@@ -66,44 +66,83 @@ public class Main {
 }
 MAIN_EOF
 fi
-
 cat > README.md <<README_EOF
 # $project_name
 
-Initialized from the \`java-project-template\` repository for package \`$pkg_dot\` (\`src/$pkg_path/\`).
+Short description of what this project does.
 
-## Build and Run
+- **Package:** \`$pkg_dot\`
+- **Source folder:** \`src/$pkg_path/\`
+- **Template:** Initialized from \`java-project-template\`
 
-Compile all Java source files in \`src/$pkg_path/\` (external JARs placed in \`lib/\` are included automatically):
+For compiling, running, external JARs, and Javadoc instructions, see [BUILDING.md](BUILDING.md).
+README_EOF
+
+cat > BUILDING.md <<BUILDING_EOF
+# Building and Running $project_name
+
+This project compiles directly with \`javac\` and runs with \`java\`. No Maven or Gradle setup is required.
+
+## 1. First-Time Smoke Test
+
+Right after running \`setup.sh\`, a temporary \`Main.java\` file is ready inside \`src/$pkg_path/\`.
+
+1. Compile and run it to confirm everything works:
+
+\`\`\`sh
+./compile.sh
+./run.sh Main
+\`\`\`
+
+2. Delete both the temporary source file and its compiled bytecode before adding your real classes:
+
+\`\`\`sh
+rm -f src/$pkg_path/Main.java
+rm -f classes/$pkg_path/Main.class
+\`\`\`
+
+Removing the \`.class\` file matters because \`./run.sh\` executes bytecode from \`classes/\`, not the \`.java\` file.
+
+## 2. Compiling
+
+Compile all \`.java\` files in \`src/$pkg_path/\`:
 
 \`\`\`sh
 ./compile.sh
 \`\`\`
 
-Run any compiled class in \`$pkg_dot\` by passing its simple class name (without \`.java\` or the package prefix):
+Any \`.jar\` files you drop into \`lib/\` are picked up automatically on the classpath (\`classes:lib/*\`).
+
+## 3. Running a Class
+
+Pass the class name by itself—leave off both the \`$pkg_dot.\` package prefix and the \`.java\` extension:
 
 \`\`\`sh
-./run.sh <ClassName> [args...]
+./run.sh ClassName
 \`\`\`
 
-To verify the initial setup, run \`./compile.sh && ./run.sh Main\`, then remove the throwaway starter files when you add your own classes:
+If your \`main\` method accepts command-line arguments, add them after the class name:
 
 \`\`\`sh
-rm -f src/$pkg_path/Main.java classes/$pkg_path/Main.class
+./run.sh ClassName arg1 arg2
 \`\`\`
 
-## Classes
+## 4. Where Compiled Files Go
 
-Compiled \`.class\` bytecode is written to \`classes/\` mirroring the package folder structure (\`classes/$pkg_path/\`). The \`classes/\` directory is ignored by Git so build output stays out of commits.
+Compiled \`.class\` files are placed under \`classes/$pkg_path/\`, mirroring \`src/$pkg_path/\`.
 
-## Javadoc
+Git ignores \`classes/\`, so build output stays out of your commits.
 
-Generate HTML API documentation for \`$pkg_dot\` into \`docs/\`:
+## 5. Generating Javadoc
+
+Build HTML API documentation for \`$pkg_dot\` into \`docs/\`:
 
 \`\`\`sh
 javadoc -d docs -classpath "classes:lib/*" -sourcepath src $pkg_dot
 \`\`\`
-README_EOF
+
+Git ignores \`docs/\` as well, so generated HTML files stay local unless you choose to publish them.
+BUILDING_EOF
 
 chmod +x compile.sh run.sh
 rm -- "$0"
