@@ -9,6 +9,7 @@ After creating a repository from this template and cloning it, run:
 Test it immediately:
 
 ```sh
-./compile.sh <Class.java>
-./run.sh
+./compile.sh
+./run.sh Main
 ```
+**Output:** `Hello from <package/path>`
