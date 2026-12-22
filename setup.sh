@@ -54,5 +54,17 @@ shift
 java -classpath "classes:lib/*" "$pkg_dot.\$class_name" "\$@"
 RUN_EOF
 
+if [ ! -f "src/$pkg_path/Main.java" ]; then
+    cat > "src/$pkg_path/Main.java" <<MAIN_EOF
+package $pkg_dot;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello from $pkg_dot");
+    }
+}
+MAIN_EOF
+fi
+
 chmod +x compile.sh run.sh
 rm -- "$0"
